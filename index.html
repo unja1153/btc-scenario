@@ -40,6 +40,383 @@ button{font:inherit;color:inherit;cursor:pointer}
 .key{display:flex;gap:14px;font-size:12px;color:var(--mu);flex-wrap:wrap}
 .key i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
 #wrap{position:relative;touch-action:pan-y}
+svg{display:block;width:100%;height:560px;user-select:none;touch-action:pan-y}
+.zb{display:flex;align-items:center;gap:6px;margin:4px 0 6px;flex-wrap:wrap}
+.zb .hint{flex:1;font-size:11.5px;color:var(--mu);min-width:200px}
+.zb .btn{padding:3px 11px}
+.tip{position:absolute;pointer-events:none;display:none;background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:7px 10px;font-size:11.5px;line-height:1.6;white-space:nowrap;font-variant-numeric:tabular-nums;z-index:2}
+.tip b{font-weight:600}
+h2{font-size:14px;font-weight:600;letter-spacing:-.02em;margin:32px 0 4px}
+.sub{font-size:12px;color:var(--mu);margin:0 0 12px}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:24px}
+.cmp .k{font-size:12px;color:var(--mu)}
+.cmp .v{font-size:22px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cmp .s{font-size:12px;color:var(--mu)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+th,td{text-align:right;padding:8px 6px;border-top:1px solid var(--bd)}
+th{font-weight:500;color:var(--mu);font-size:12px;border-top:0}
+th:first-child,td:first-child{text-align:left}
+td.r{color:var(--red)}td.g{color:var(--green)}td.b{color:var(--blue);font-weight:600}
+tr.past td:first-child{color:var(--mu)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px}
+.card h3{margin:0 0 2px;font-size:15px;font-weight:600;letter-spacing:-.02em}
+.card .sub{margin-bottom:8px}
+.step{display:grid;grid-template-columns:92px 1fr;gap:8px;padding:7px 0;border-top:1px solid var(--bd);font-size:13px}
+.step b{font-weight:500;color:var(--mu)}
+.sw{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.note{font-size:11.5px;color:var(--mu);margin-top:28px;line-height:1.7}
+.err{display:none;margin-top:8px;font-size:12.5px;color:var(--red)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>BTC 시나리오 추적 <span class="pair">BTC/USDT · 일봉 · 바이낸스</span></h1>
+    <div><span class="price" id="px">--</span><span class="chg" id="chg"></span></div>
+  </div>
+  <div class="status">
+    <span class="dot" id="dot"></span><span id="st">연결 중</span>
+    <button class="btn" id="retry" style="display:none">다시 연결</button>
+    <button class="btn" id="theme">밤 / 낮</button>
+  </div>
+</header>
+
+<div class="bar">
+  <button class="tab on" data-m="all">둘 다</button>
+  <button class="tab" data-m="red">빨강</button>
+  <button class="tab" data-m="green">초록</button>
+  <span class="sp"></span>
+  <div class="key">
+    <span><i style="border-color:var(--red)"></i>시나리오 빨강</span>
+    <span><i style="border-color:var(--green)"></i>시나리오 초록</span>
+    <span><i style="border-top-style:dashed;border-color:var(--blue)"></i>실시간 (파란 점선)</span>
+  </div>
+</div>
+<div class="zb"><span class="hint">휠로 확대·축소, 드래그로 이동, 더블클릭으로 전체 보기 (휴대폰은 두 손가락 벌리기)</span><button class="btn" id="zout" aria-label="축소">−</button><button class="btn" id="zin" aria-label="확대">+</button><button class="btn" id="znow">오늘 근처</button><button class="btn" id="zall">전체</button></div>
+<div id="wrap"><svg id="c" role="img" aria-label="비트코인 일봉, 두 가지 시나리오 경로와 실시간 가격 파란 점선"></svg><div class="tip" id="tip"></div></div>
+<div class="err" id="err"></div>
+
+<h2>지금 실제 가격은 어느 경로에 가깝나</h2>
+<p class="sub">오늘 날짜의 시나리오 예상값과 실시간 가격의 차이입니다. 0%에 가까운 쪽이 지금 실제 흐름과 비슷합니다.</p>
+<div class="cmp" id="cmp"></div>
+
+<h2>날짜별 체크포인트</h2>
+<p class="sub">날짜가 지나면 파란색 칸에 그날 실제 종가가 채워집니다. 오늘은 실시간 가격입니다.</p>
+<table id="tbl"></table>
+
+<h2>시나리오 설명</h2>
+<div class="cards">
+  <div class="card"><h3><span class="sw" style="background:var(--red)"></span>빨강: 박스권 후 빠른 반등</h3><div class="sub">저점 4.2만 재이탈 없이 올라가는 경로</div>
+    <div class="step"><b>12월 중순</b><span>약 5.4만까지 반등</span></div>
+    <div class="step"><b>12월 말~1월 초</b><span>5.0~5.3만 횡보 뒤 4.6만 재테스트</span></div>
+    <div class="step"><b>1월</b><span>4.6만 지지 후 계단식으로 5.2만까지. 6만대 동그라미 구간 근처</span></div>
+    <div class="step"><b>2월 초</b><span>6.2~6.4만 돌파, 7.2만 저항을 뚫고 8만대 중반까지</span></div></div>
+  <div class="card"><h3><span class="sw" style="background:var(--green)"></span>초록: 한 번 더 깊게 빠졌다 반등</h3><div class="sub">4.2만이 깨지고 3만대 중반까지 내려가는 경로</div>
+    <div class="step"><b>12월 중순</b><span>약 5.2만까지 반등</span></div>
+    <div class="step"><b>12월 말~1월 초</b><span>4.6만 눌림, 5.0만 재반등 후 다시 4.5만대</span></div>
+    <div class="step"><b>1월 중순</b><span>4.2만 지지선 이탈, 3.6만 부근 바닥</span></div>
+    <div class="step"><b>2월</b><span>3.7만 박스 후 4.6만, 5.8만을 거쳐 7만 부근까지 수직 상승</span></div></div>
+</div>
+<p class="note">시나리오 선은 손으로 그린 차트를 읽어 옮긴 추정치라 가격과 날짜는 대략값입니다. 실시간 가격은 바이낸스 공개 시세(웹소켓)를 브라우저에서 바로 받으며, 서버·로그인·요금이 없습니다. 탭이 가려지면 연결을 끊고 다시 보면 이어서 받습니다. 투자 조언이 아닙니다.</p>
+
+<script>
+(function(){
+'use strict';
+var BASE=Date.UTC(2026,10,1),DAY=864e5,D0=-12,D1=108;
+function P(x,y){return {d:(x-185)/11,p:Math.round(42433+(697-y)*77)}}
+function mk(a){return a.map(function(v){return P(v[0],v[1])})}
+var red=mk([[610,603],[650,570],[705,540],[740,580],[760,605],[790,585],[815,560],[850,570],[870,610],[900,655],[950,662],[990,662],[1000,625],[1035,622],[1060,590],[1080,568],[1105,590],[1125,602],[1150,575],[1175,578],[1200,540],[1225,440],[1260,425],[1290,370],[1310,320],[1322,230],[1318,170]]);
+var green=mk([[610,603],[660,585],[705,565],[750,600],[805,648],[840,630],[868,600],[895,630],[920,660],[960,630],[1015,690],[1045,675],[1068,780],[1100,765],[1140,770],[1195,742],[1220,750],[1250,700],[1290,655],[1325,620],[1330,500],[1332,330]]);
+var levels=[[42433,'4.2만 지지'],[46000,'4.6만'],[50580,'5.0만'],[61715,'6.2만'],[72000,'7.2만'],[83348,'8.3만']];
+var marks=[
+ {s:'red',pt:red[2],t:'12월 중순 5.4만'},{s:'red',pt:P(900,655),t:'1월 초 4.6만 재테스트'},{s:'red',pt:P(1225,440),t:'2월 초 6.2만 돌파'},{s:'red',pt:red[red.length-1],t:'8만대 중반'},
+ {s:'green',pt:P(705,565),t:'12월 중순 5.2만'},{s:'green',pt:P(1068,780),t:'1월 중순 3.6만 바닥'},{s:'green',pt:green[green.length-1],t:'2월 7만 부근'}];
+var checks=[[46,'12/17'],[57,'12/28'],[67,'1/7'],[79,'1/19'],[92,'2/1'],[99,'2/8']];
+var circ={d0:66,d1:88,p0:57000,p1:64000};
+
+var state={mode:'all',candles:[],live:null,chg24:null,hx:null,conn:'idle'};
+var svg=document.getElementById('c'),wrap=document.getElementById('wrap'),tip=document.getElementById('tip');
+var geo={};
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function fmt(n){return Math.round(n).toLocaleString('en-US')}
+function k(n){return (n/1000).toFixed(1)+'k'}
+function dstr(d){var t=new Date(BASE+Math.round(d)*DAY);return (t.getUTCMonth()+1)+'/'+t.getUTCDate()}
+function nowDay(){return (Date.now()-BASE)/DAY}
+function interp(pts,d){
+  if(d<=pts[0].d)return pts[0].p; if(d>=pts[pts.length-1].d)return pts[pts.length-1].p;
+  for(var i=0;i<pts.length-1;i++){var a=pts[i],b=pts[i+1];if(d>=a.d&&d<=b.d)return a.p+(b.p-a.p)*(d-a.d)/(b.d-a.d)}
+}
+function spath(pts,X,Y){
+  var q=pts.map(function(a){return [X(a.d),Y(a.p)]}),s='M'+q[0];
+  for(var i=0;i<q.length-1;i++){var p0=q[i-1]||q[i],p1=q[i],p2=q[i+1],p3=q[i+2]||p2;
+    s+=' C'+[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6,p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6,p2[0],p2[1]].join(',')}
+  return s;
+}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+/* ---------- 그리기 ---------- */
+var view=[D0,D1],raf=0,animated=false;
+function schedule(){if(!raf)raf=requestAnimationFrame(function(){raf=0;draw()})}
+function clampView(a,b){var span=Math.max(6,Math.min(b-a,D1-D0));if(a<D0){a=D0}if(a+span>D1){a=D1-span}return [a,a+span]}
+function niceStep(r){var t=r/6,c=[500,1000,2000,2500,5000,10000,20000];for(var i=0;i<c.length;i++)if(c[i]>=t)return c[i];return 20000}
+function fmtMan(p){return parseFloat((p/10000).toFixed(2))+'만'}
+function fmtVol(v){return v>=1000?(v/1000).toFixed(1)+'K':Math.round(v)+''}
+function showS(s){return state.mode==='all'||state.mode===s}
+function xToDay(x){return view[0]+(x-geo.m.l)/geo.pw*(view[1]-view[0])}
+function zoomAt(d,f){var span=(view[1]-view[0]),ns=Math.max(6,Math.min(span*f,D1-D0)),r=(d-view[0])/span,a=d-r*ns;view=clampView(a,a+ns)}
+function draw(){
+  var W=svg.clientWidth||700,H=560,m={l:8,r:58,t:16,b:28},volH=88,gap=18;
+  var pb=H-m.b-volH-gap,vt=H-m.b-volH,vb=H-m.b,pw=W-m.l-m.r,v0=view[0],v1=view[1];
+  var X=function(d){return m.l+(d-v0)/(v1-v0)*pw};
+  var vals=[],vmax=0;
+  state.candles.forEach(function(c){if(c.d+1>=v0&&c.d<=v1){vals.push(c.h,c.l);if(c.v>vmax)vmax=c.v}});
+  [['red',red],['green',green]].forEach(function(a){if(!showS(a[0]))return;var pts=a[1];pts.forEach(function(q){if(q.d>=v0&&q.d<=v1)vals.push(q.p)});[v0,v1].forEach(function(d){if(d>=pts[0].d&&d<=pts[pts.length-1].d)vals.push(interp(pts,d))})});
+  if(state.live!=null)vals.push(state.live);
+  if(!vals.length)vals=[40000,60000];
+  var lo=Math.min.apply(null,vals),hi=Math.max.apply(null,vals),pad=(hi-lo)*0.08||1000;lo-=pad;hi+=pad;
+  var Y=function(p){return m.t+(hi-p)/(hi-lo)*(pb-m.t)};
+  if(!vmax)vmax=1;
+  var VY=function(v){return vb-v/vmax*(volH-16)};
+  geo={X:X,Y:Y,W:W,H:H,m:m,pw:pw};
+  var fg=css('--fg'),mu=css('--mu'),bd=css('--bd'),rd=css('--red'),gr=css('--green'),bl=css('--blue'),cd=css('--cd'),bg=css('--bg');
+  var h='<defs><clipPath id="cp"><rect x="'+m.l+'" y="0" width="'+pw+'" height="'+H+'"/></clipPath></defs>';
+  // 가격 눈금
+  var step=niceStep(hi-lo);
+  for(var p=Math.ceil(lo/step)*step;p<=hi;p+=step){var yy=Y(p);h+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+yy+'" y2="'+yy+'" stroke="'+bd+'" stroke-opacity=".6"/><text x="'+(W-m.r+6)+'" y="'+(yy+3)+'" font-size="10" fill="'+mu+'">'+fmtMan(p)+'</text>'}
+  // 날짜 눈금
+  var ticks=[],span=v1-v0;
+  if(span>70){[-17,0,14,30,44,61,75,92,106].forEach(function(d){if(d>v0&&d<v1)ticks.push(d)})}
+  else{var sts=[1,2,3,5,7,14],st=14;for(var i=0;i<sts.length;i++){if(span/sts[i]<=9){st=sts[i];break}}for(var d=Math.ceil(v0/st)*st;d<=v1;d+=st)ticks.push(d)}
+  ticks.forEach(function(d){var x=X(d);if(x<m.l+14||x>W-m.r-14)return;h+='<line x1="'+x+'" x2="'+x+'" y1="'+vb+'" y2="'+(vb+4)+'" stroke="'+mu+'" stroke-opacity=".5"/><text x="'+x+'" y="'+(H-8)+'" font-size="10" fill="'+mu+'" text-anchor="middle">'+dstr(d)+'</text>'});
+  h+='<g clip-path="url(#cp)">';
+  levels.forEach(function(l){if(l[0]<lo||l[0]>hi)return;h+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+Y(l[0])+'" y2="'+Y(l[0])+'" stroke="'+mu+'" stroke-opacity=".35" stroke-dasharray="1 5"/><text x="'+(m.l+2)+'" y="'+(Y(l[0])-3)+'" font-size="9.5" fill="'+mu+'" fill-opacity=".8">'+l[1]+'</text>'});
+  var nd=nowDay();
+  h+='<line x1="'+X(nd)+'" x2="'+X(nd)+'" y1="'+m.t+'" y2="'+vb+'" stroke="'+mu+'" stroke-dasharray="2 4" opacity=".6"/><text x="'+(X(nd)+5)+'" y="'+(m.t+8)+'" font-size="10" fill="'+mu+'">오늘</text>';
+  // 캔들 + 거래량
+  var cw=Math.max(2,Math.min(16,pw/(v1-v0)*0.62)),today=Math.floor(nd);
+  h+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+vb+'" y2="'+vb+'" stroke="'+bd+'"/>';
+  state.candles.forEach(function(c){
+    if(c.d+1<v0||c.d>v1)return;
+    var x=X(c.d+0.5),up=c.c>=c.o,col=up?cd:fg;
+    h+='<line x1="'+x+'" x2="'+x+'" y1="'+Y(c.h)+'" y2="'+Y(c.l)+'" stroke="'+col+'" stroke-opacity=".7"/>';
+    var y1=Y(Math.max(c.o,c.c)),y2=Y(Math.min(c.o,c.c));
+    h+='<rect x="'+(x-cw/2)+'" y="'+y1+'" width="'+cw+'" height="'+Math.max(1,y2-y1)+'" fill="'+(up?bd:col)+'" fill-opacity="'+(up?1:.55)+'" stroke="'+col+'" stroke-opacity=".7"/>';
+    var vy=VY(c.v||0),isT=c.d===today;
+    h+='<rect x="'+(x-cw/2)+'" y="'+vy+'" width="'+cw+'" height="'+Math.max(0,vb-vy)+'" fill="'+(isT?bl:col)+'" fill-opacity="'+(isT?.9:(up?.45:.3))+'"/>';
+  });
+  if(showS('red')){var cx=(X(circ.d0)+X(circ.d1))/2,cy=(Y(circ.p0)+Y(circ.p1))/2;
+    h+='<ellipse cx="'+cx+'" cy="'+cy+'" rx="'+((X(circ.d1)-X(circ.d0))/2)+'" ry="'+((Y(circ.p0)-Y(circ.p1))/2)+'" fill="none" stroke="'+rd+'" stroke-opacity=".7" stroke-dasharray="4 3"/><text x="'+cx+'" y="'+(cy+3)+'" font-size="10" fill="'+rd+'" text-anchor="middle">표시한 구간 5.7~6.4만</text>'}
+  [['red',red,rd],['green',green,gr]].forEach(function(a){if(showS(a[0]))h+='<path class="ln" d="'+spath(a[1],X,Y)+'" fill="none" stroke="'+a[2]+'" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'});
+  marks.forEach(function(mk2){if(!showS(mk2.s))return;var c=mk2.s==='red'?rd:gr,x=X(mk2.pt.d),y=Y(mk2.pt.p),right=x>W-m.r-170;
+    h+='<circle cx="'+x+'" cy="'+y+'" r="3.6" fill="'+c+'" stroke="'+bg+'" stroke-width="1.5"/><text x="'+(right?x-8:x+8)+'" y="'+(mk2.s==='red'?y-8:y+15)+'" font-size="10.5" fill="'+c+'" text-anchor="'+(right?'end':'start')+'">'+esc(mk2.t)+'</text>'});
+  var pts=[];
+  state.candles.forEach(function(c){if(c.d>=39)pts.push([X(c.d+0.5),Y(c.c)])});
+  if(state.live!=null){var tx=X(nd);if(!pts.length||tx>pts[pts.length-1][0])pts.push([tx,Y(state.live)]);else pts[pts.length-1]=[pts[pts.length-1][0],Y(state.live)]}
+  if(pts.length>1)h+='<polyline points="'+pts.map(function(p){return p[0]+','+p[1]}).join(' ')+'" fill="none" stroke="'+bl+'" stroke-width="2.4" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round"/>';
+  var ly=0;
+  if(state.live!=null){
+    ly=Y(state.live);var lx=X(nd);
+    h+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+ly+'" y2="'+ly+'" stroke="'+bl+'" stroke-width="1.3" stroke-dasharray="5 4"/>';
+    h+='<circle cx="'+lx+'" cy="'+ly+'" r="9" fill="'+bl+'" fill-opacity=".18"><animate attributeName="r" values="5;11;5" dur="2.4s" repeatCount="indefinite"/><animate attributeName="fill-opacity" values=".28;0;.28" dur="2.4s" repeatCount="indefinite"/></circle><circle cx="'+lx+'" cy="'+ly+'" r="4.2" fill="'+bl+'"/>';
+  }
+  h+='</g>';
+  if(state.live!=null)h+='<rect x="'+(W-m.r-2)+'" y="'+(ly-10)+'" width="'+(m.r+2)+'" height="20" rx="4" fill="'+bl+'"/><text x="'+(W-m.r+3)+'" y="'+(ly+4)+'" font-size="11" font-weight="600" fill="#fff">'+fmt(state.live)+'</text>';
+  // 거래량 라벨
+  var hc=null,hdv=state.hx!=null?Math.floor(xToDay(state.hx)):null;
+  state.candles.forEach(function(c){if(hdv!=null?c.d===hdv:(c.d>=v0-1&&c.d<=v1))hc=hdv!=null?c:(hc&&hc.d>c.d?hc:c)});
+  h+='<text x="'+(m.l+2)+'" y="'+(vt+10)+'" font-size="10.5" fill="'+mu+'">거래량 (BTC)'+(hc?' · '+dstr(hc.d)+' <tspan fill="'+fg+'" font-weight="600">'+fmtVol(hc.v||0)+'</tspan>':'')+'</text><text x="'+(W-m.r+6)+'" y="'+(vt+10)+'" font-size="10" fill="'+mu+'">'+fmtVol(vmax)+'</text>';
+  if(state.hx!=null){
+    var hd=xToDay(state.hx);
+    if(hd>=v0&&hd<=v1&&state.hx>=m.l&&state.hx<=W-m.r){h+='<line x1="'+state.hx+'" x2="'+state.hx+'" y1="'+m.t+'" y2="'+vb+'" stroke="'+mu+'" stroke-opacity=".7"/>';showTip(hd)}else hideTip();
+  } else hideTip();
+  svg.innerHTML=h;
+  if(!animated){animated=true;svg.querySelectorAll('.ln').forEach(function(p){var L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p.getBoundingClientRect();p.style.transition='stroke-dashoffset 1000ms ease-out';p.style.strokeDashoffset=0})}
+}
+function showTip(hd){
+  var di=Math.floor(hd),c=null;for(var i=0;i<state.candles.length;i++)if(state.candles[i].d===di)c=state.candles[i];
+  var s='<b>'+dstr(di)+'</b>';
+  if(c)s+='<br>실제 종가 <b style="color:var(--blue)">'+fmt(di===Math.floor(nowDay())&&state.live!=null?state.live:c.c)+'</b><br>거래량 '+fmtVol(c.v||0);
+  if(state.mode!=='green'&&hd>=red[0].d)s+='<br><span style="color:var(--red)">빨강 '+fmt(interp(red,hd))+'</span>';
+  if(state.mode!=='red'&&hd>=green[0].d)s+='<br><span style="color:var(--green)">초록 '+fmt(interp(green,hd))+'</span>';
+  tip.innerHTML=s;tip.style.display='block';
+  var x=geo.X(hd),w=tip.offsetWidth;tip.style.left=Math.max(4,Math.min(x+12>geo.W-w-4?x-w-12:x+12,geo.W-w-4))+'px';tip.style.top='20px';
+}
+function hideTip(){tip.style.display='none'}
+
+/* 확대·축소·이동 */
+var ptrs={},drag=null,pinch=null,moved=false;
+wrap.addEventListener('wheel',function(e){
+  e.preventDefault();var r=svg.getBoundingClientRect(),x=e.clientX-r.left;
+  if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){var dd=e.deltaX/geo.pw*(view[1]-view[0]);view=clampView(view[0]+dd,view[1]+dd)}
+  else zoomAt(xToDay(x),Math.exp(e.deltaY*0.0016));
+  state.hx=x;schedule();
+},{passive:false});
+wrap.addEventListener('pointerdown',function(e){
+  var r=svg.getBoundingClientRect();ptrs[e.pointerId]={x:e.clientX-r.left};try{wrap.setPointerCapture(e.pointerId)}catch(_){}
+  var ids=Object.keys(ptrs);moved=false;
+  if(ids.length===1){drag={x:e.clientX-r.left,v:view.slice()}}
+  else if(ids.length===2){var a=ptrs[ids[0]].x,b2=ptrs[ids[1]].x;pinch={dist:Math.max(10,Math.abs(a-b2)),v:view.slice(),mid:xToDay((a+b2)/2)};drag=null}
+});
+wrap.addEventListener('pointermove',function(e){
+  var r=svg.getBoundingClientRect(),x=e.clientX-r.left;
+  if(ptrs[e.pointerId])ptrs[e.pointerId].x=x;
+  var ids=Object.keys(ptrs);
+  if(ids.length===2&&pinch){
+    var d=Math.max(10,Math.abs(ptrs[ids[0]].x-ptrs[ids[1]].x)),span0=pinch.v[1]-pinch.v[0],ns=Math.max(6,Math.min(span0*pinch.dist/d,D1-D0)),ratio=(pinch.mid-pinch.v[0])/span0,a=pinch.mid-ratio*ns;
+    view=clampView(a,a+ns);state.hx=null;schedule();return;
+  }
+  if(drag&&ptrs[e.pointerId]){
+    var dx=x-drag.x;
+    if(Math.abs(dx)>3){moved=true;wrap.style.cursor='grabbing';var days=-dx/geo.pw*(drag.v[1]-drag.v[0]);view=clampView(drag.v[0]+days,drag.v[1]+days);state.hx=null;schedule();return}
+  }
+  state.hx=x;schedule();
+});
+function endPtr(e){delete ptrs[e.pointerId];var ids=Object.keys(ptrs);if(ids.length<2)pinch=null;if(!ids.length){drag=null;wrap.style.cursor='grab'}else if(ids.length===1){var r=svg.getBoundingClientRect();drag={x:ptrs[ids[0]].x,v:view.slice()}}}
+wrap.addEventListener('pointerup',endPtr);
+wrap.addEventListener('pointercancel',endPtr);
+wrap.addEventListener('pointerleave',function(e){if(!ptrs[e.pointerId]){state.hx=null;schedule()}});
+wrap.addEventListener('dblclick',function(){view=[D0,D1];schedule()});
+wrap.style.cursor='grab';
+function mid(){return (view[0]+view[1])/2}
+document.getElementById('zin').onclick=function(){zoomAt(mid(),0.65);schedule()};
+document.getElementById('zout').onclick=function(){zoomAt(mid(),1/0.65);schedule()};
+document.getElementById('zall').onclick=function(){view=[D0,D1];schedule()};
+document.getElementById('znow').onclick=function(){var n=nowDay();view=clampView(n-30,n+30);schedule()};
+
+/* ---------- 비교 패널 ---------- */
+function renderPanels(){
+  var live=state.live,nd=nowDay(),el=document.getElementById('cmp');
+  if(live==null){el.innerHTML='';return}
+  function box(name,col,pts){var e=interp(pts,nd),g=(live/e-1)*100;
+    return '<div><div class="k" style="color:'+col+'">'+name+' 경로 대비</div><div class="v" style="color:'+col+'">'+(g>=0?'+':'')+g.toFixed(1)+'%</div><div class="s">오늘 예상 '+fmt(e)+' · 실제 '+fmt(live)+'</div></div>'}
+  var er=Math.abs(live/interp(red,nd)-1),eg=Math.abs(live/interp(green,nd)-1);
+  var near=Math.abs(er-eg)<0.003?'비슷함':(er<eg?'빨강에 더 가까움':'초록에 더 가까움');
+  el.innerHTML=box('빨강','var(--red)',red)+box('초록','var(--green)',green)+'<div><div class="k">지금 판정</div><div class="v">'+near+'</div><div class="s">12/10 이후 날짜가 쌓일수록 의미가 커집니다</div></div>';
+}
+function renderTable(){
+  var t='<tr><th>날짜</th><th>빨강</th><th>초록</th><th>실제</th></tr>',nd=nowDay();
+  checks.forEach(function(c){
+    var d=c[0],act='—',past=d+1<=nd;
+    for(var i=0;i<state.candles.length;i++)if(state.candles[i].d===d&&past)act=fmt(state.candles[i].c);
+    if(Math.floor(nd)===d&&state.live!=null)act=fmt(state.live);
+    t+='<tr class="'+(past?'past':'')+'"><td>'+c[1]+'</td><td class="r">'+fmt(interp(red,d))+'</td><td class="g">'+fmt(interp(green,d))+'</td><td class="b">'+act+'</td></tr>'});
+  document.getElementById('tbl').innerHTML=t;
+}
+
+/* ---------- 실시간 연결 ---------- */
+var ws=null,tries=0,pollT=0,retryT=0,gen=0;
+var elPx=document.getElementById('px'),elChg=document.getElementById('chg'),elDot=document.getElementById('dot'),elSt=document.getElementById('st'),elRetry=document.getElementById('retry'),elErr=document.getElementById('err');
+function setStatus(kind,text){elDot.className='dot'+(kind==='live'?' live':'');elSt.textContent=text;elRetry.style.display=(kind==='fail')?'':'none'}
+function setPrice(p){state.live=p;elPx.textContent=fmt(p)}
+function setChg(pct){state.chg24=pct;elChg.textContent=(pct>=0?'+':'')+pct.toFixed(2)+'% (24h)';elChg.className='chg '+(pct>=0?'up':'dn')}
+var hosts=['https://api.binance.com','https://data-api.binance.vision'];
+async function getJSON(path){
+  for(var i=0;i<hosts.length;i++){try{var r=await fetch(hosts[i]+path);if(r.ok)return await r.json()}catch(e){}}
+  throw new Error('시세 서버에 연결하지 못했습니다');
+}
+async function loadHistory(){
+  var j=await getJSON('/api/v3/klines?symbol=BTCUSDT&interval=1d&startTime='+(BASE+D0*DAY)+'&limit=200');
+  state.candles=j.map(function(r){return {d:Math.round((r[0]-BASE)/DAY),o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]}});
+  var last=state.candles[state.candles.length-1];if(last&&state.live==null)setPrice(last.c);
+}
+function applyKline(kl){
+  var d=Math.round((kl.t-BASE)/DAY),c={d:d,o:+kl.o,h:+kl.h,l:+kl.l,c:+kl.c,v:+kl.v},a=state.candles;
+  if(a.length&&a[a.length-1].d===d)a[a.length-1]=c;else if(!a.length||a[a.length-1].d<d)a.push(c);
+}
+function closeWs(){if(ws){try{ws.onclose=null;ws.onerror=null;ws.onmessage=null;ws.close()}catch(e){}ws=null}}
+function stopPoll(){if(pollT){clearInterval(pollT);pollT=0}}
+function connect(){
+  gen++;var my=gen;closeWs();stopPoll();clearTimeout(retryT);
+  setStatus('wait','연결 중');elErr.style.display='none';
+  loadHistory().then(function(){if(my!==gen)return;renderAll();openWs(my)}).catch(function(e){if(my!==gen)return;fail(e.message)});
+}
+function openWs(my){
+  try{ws=new WebSocket('wss://stream.binance.com:9443/stream?streams=btcusdt@kline_1d/btcusdt@ticker')}catch(e){return retry(my)}
+  ws.onopen=function(){if(my!==gen)return;tries=0;setStatus('live','실시간 연결됨')};
+  ws.onmessage=function(ev){
+    if(my!==gen)return;var m;try{m=JSON.parse(ev.data)}catch(e){return}
+    var d=m.data;if(!d)return;
+    if(d.e==='kline'){applyKline(d.k);setPrice(+d.k.c)}
+    else if(d.e==='24hrTicker'){setPrice(+d.c);setChg(+d.P)}
+    schedule();throttledPanels();
+  };
+  ws.onerror=function(){};
+  ws.onclose=function(){if(my!==gen)return;retry(my)};
+}
+function retry(my){
+  if(my!==gen)return;
+  if(tries>=3){startPollFallback(my);return}
+  var wait=2000*Math.pow(2,tries);tries++;setStatus('wait','재연결 중 ('+tries+'/3)');
+  retryT=setTimeout(function(){if(my===gen)openWs(my)},wait);
+}
+function startPollFallback(my){
+  setStatus('wait','1분마다 갱신 중 (실시간 끊김)');elRetry.style.display='';
+  stopPoll();
+  var run=async function(){if(document.hidden||my!==gen)return;try{var t=await getJSON('/api/v3/ticker/24hr?symbol=BTCUSDT');setPrice(+t.lastPrice);setChg(+t.priceChangePercent);await loadHistory();renderAll()}catch(e){}};
+  run();pollT=setInterval(run,60000);
+}
+function fail(msg){setStatus('fail','연결 실패');elErr.textContent=msg+'. 오른쪽 위 「다시 연결」을 눌러 주세요.';elErr.style.display='block'}
+var pt=0;function throttledPanels(){if(pt)return;pt=setTimeout(function(){pt=0;renderPanels();renderTable()},1000)}
+function renderAll(){renderPanels();renderTable();schedule()}
+elRetry.onclick=function(){tries=0;connect()};
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden){gen++;closeWs();stopPoll();clearTimeout(retryT);setStatus('wait','탭이 가려져 멈춤')}
+  else{tries=0;connect()}
+});
+
+/* ---------- 조작 ---------- */
+document.querySelectorAll('.tab').forEach(function(b){b.onclick=function(){document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on')});b.classList.add('on');state.mode=b.dataset.m;animated=false;schedule()}});
+var root=document.documentElement,saved=null;try{saved=localStorage.getItem('btc-theme')}catch(e){}
+root.dataset.t=saved||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+document.getElementById('theme').onclick=function(){root.dataset.t=root.dataset.t==='dark'?'light':'dark';try{localStorage.setItem('btc-theme',root.dataset.t)}catch(e){}schedule()};
+if(window.ResizeObserver)new ResizeObserver(schedule).observe(wrap);
+draw();renderTable();connect();
+})();
+</script>
+</body>
+</html>
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BTC 시나리오 추적 - 빨강·초록 경로와 실시간 가격</title>
+<meta name="description" content="손으로 그린 비트코인 시나리오 2개(빨강·초록)와 바이낸스 실시간 가격을 파란 점선으로 겹쳐 보는 개인용 추적 페이지.">
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{
+  --bg:#fbfaf7;--fg:#1b1b1a;--mu:#76746d;--bd:#e6e3db;--sf:#f2f0ea;
+  --red:#d9372b;--green:#14935a;--blue:#2563eb;--cd:#8b887f;
+  color-scheme:light;
+}
+:root[data-t="dark"]{
+  --bg:#141414;--fg:#f1efe9;--mu:#9a978f;--bd:#2a2927;--sf:#1d1c1b;
+  --red:#f26d62;--green:#3ddc97;--blue:#60a5fa;--cd:#8a877f;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--fg);font:14px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+body{margin:0;padding:20px 16px 56px;max-width:1040px;margin-inline:auto}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1{margin:0;font-size:15px;font-weight:600;letter-spacing:-.02em}
+.pair{color:var(--mu);font-size:12px}
+.price{font-size:34px;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--blue);line-height:1.15;margin-top:6px}
+.chg{font-size:13px;font-variant-numeric:tabular-nums;margin-left:8px;font-weight:500}
+.chg.up{color:var(--green)}.chg.dn{color:var(--red)}
+.status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mu)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mu)}
+.dot.live{background:var(--blue);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{border:1px solid var(--bd);background:transparent;border-radius:999px;padding:4px 12px;font-size:12px;color:var(--mu)}
+.btn:hover{color:var(--fg);border-color:var(--mu)}
+.bar{display:flex;gap:6px;align-items:center;margin:18px 0 10px;flex-wrap:wrap}
+.tab{border:1px solid var(--bd);background:transparent;color:var(--mu);padding:5px 14px;border-radius:999px;font-size:12.5px}
+.tab.on{background:var(--sf);color:var(--fg);border-color:var(--mu)}
+.sp{flex:1}
+.key{display:flex;gap:14px;font-size:12px;color:var(--mu);flex-wrap:wrap}
+.key i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
+#wrap{position:relative;touch-action:pan-y}
 svg{display:block;width:100%;height:480px;user-select:none}
 .tip{position:absolute;pointer-events:none;display:none;background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:7px 10px;font-size:11.5px;line-height:1.6;white-space:nowrap;font-variant-numeric:tabular-nums;z-index:2}
 .tip b{font-weight:600}
